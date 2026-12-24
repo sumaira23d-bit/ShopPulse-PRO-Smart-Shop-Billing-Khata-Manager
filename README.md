@@ -21,8 +21,8 @@ https://sumaira23d-bit.github.io/ShopPulse-PRO-Smart-Shop-Billing-Khata-Manager/
 ​Browser localStorage for instant client-side saving
 ​Built By
 ​Sumaira Aslam
-GitHub: https://github.com/sumaira23d-bit/shoppulse-pro-
-# ShopPulse PRO — Smart Shop, Billing & Khata Manager
+https://sumaira23d-bit.github.io/ShopPulse-PRO-Smart-Shop-Billing-Khata-Manager/
+
 
 ## 🌐 Live Demo
 اپنی ShopPulse ایپ یہاں لائیو استعمال کریں:  
