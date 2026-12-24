@@ -1,0 +1,1037 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ShopPulse — Smart Shop, Billing &amp; Udhaar Manager</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: { fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] } }
+      }
+    };
+  </script>
+  <style>
+    html, body { overflow-x: hidden; font-family: 'Inter', system-ui, sans-serif; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .store-grad { background: linear-gradient(135deg, #065f46 0%, #059669 60%, #10b981 100%); }
+    @media print { body * { visibility: hidden; } #receiptModal, #receiptBody, #receiptBody * { visibility: visible; } #receiptModal { position: fixed; inset: 0; background: #fff; } }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen">
+
+  <!-- Top Bar -->
+  <header class="sticky top-0 z-30 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 shadow-sm">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl store-grad flex items-center justify-center text-white shrink-0 shadow">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l1-5h16l1 5"/><path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/><path d="M5 12v8h14v-8"/><path d="M9 20v-5h6v5"/></svg>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5 min-w-0"><h1 id="headerShopName" class="font-extrabold text-sm sm:text-base truncate">ShopPulse</h1><span class="hidden sm:inline-block text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-600 text-white tracking-wider">PRO</span></div>
+          <p id="headerShopSub" class="text-[11px] text-emerald-700 dark:text-emerald-400 font-medium truncate">Smart Shop &amp; Khata Manager</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="langToggleBtn" title="Switch Language (English / Urdu)" class="px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-bold transition">اردو</button>
+        <button id="exportReportBtn" title="Export Daily Report" class="px-2.5 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300 text-xs font-semibold hover:opacity-80 transition flex items-center gap-1">
+          <i data-lucide="download" class="w-3.5 h-3.5"></i><span class="hidden sm:inline">Report</span>
+        </button>
+        <button id="openShopSettingsBtn" title="Shop Settings" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition">
+          <i data-lucide="settings" class="w-4 h-4"></i>
+        </button>
+        <button id="themeBtn" title="Dark/Light Mode" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition">
+          <i data-lucide="moon" class="w-4 h-4 dark:hidden"></i>
+          <i data-lucide="sun" class="w-4 h-4 hidden dark:block"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Single-line Navigation -->
+    <nav class="max-w-6xl mx-auto px-4 pb-2.5 flex gap-1.5 overflow-x-auto no-scrollbar">
+      <button data-tab="dashboard" class="nav-btn shrink-0 flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition">
+        <i data-lucide="layout-dashboard" class="w-4 h-4"></i><span data-i18n="nav_dashboard">Dashboard</span>
+      </button>
+      <button data-tab="pos" class="nav-btn shrink-0 flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition">
+        <i data-lucide="receipt" class="w-4 h-4"></i><span data-i18n="nav_pos">Billing / POS</span>
+      </button>
+      <button data-tab="stock" class="nav-btn shrink-0 flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition">
+        <i data-lucide="package" class="w-4 h-4"></i><span data-i18n="nav_stock">Stock</span>
+      </button>
+      <button data-tab="khata" class="nav-btn shrink-0 flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition">
+        <i data-lucide="book-user" class="w-4 h-4"></i><span data-i18n="nav_khata">Udhaar / Khata</span>
+      </button>
+      <button data-tab="expenses" class="nav-btn shrink-0 flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition">
+        <i data-lucide="wallet" class="w-4 h-4"></i><span data-i18n="nav_expenses">Expenses</span>
+      </button>
+    </nav>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-4 py-5 pb-24 space-y-5">
+
+    <!-- TAB 1: DASHBOARD -->
+    <section id="tab-dashboard" class="tab-panel space-y-5">
+      <div class="store-grad rounded-3xl p-5 sm:p-6 text-white shadow-lg flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <p class="text-xs font-semibold text-emerald-100 uppercase tracking-wide">Aaj ka Hisaab • Live Summary</p>
+          <h2 id="dashShopGreeting" class="text-xl sm:text-2xl font-extrabold mt-1">Al-Madina General Store</h2>
+          <p class="text-xs sm:text-sm text-emerald-50 mt-1">Bill banayein, stock track karein, udhaar yaad rakhein, aur asli munafa (net profit) ek nazar mein dekhein.</p>
+        </div>
+        <div class="flex flex-wrap gap-2 shrink-0">
+          <button data-quick-tab="pos" class="px-4 py-2.5 rounded-xl bg-white text-emerald-900 font-bold text-xs sm:text-sm shadow hover:bg-emerald-50 transition flex items-center gap-1.5">
+            <i data-lucide="plus-circle" class="w-4 h-4"></i><span>New Bill</span>
+          </button>
+          <button data-quick-tab="khata" class="px-4 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-white font-semibold text-xs sm:text-sm transition flex items-center gap-1.5">
+            <i data-lucide="user-plus" class="w-4 h-4"></i><span>Add Udhaar</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Low Stock Alert Strip -->
+      <div id="lowStockBanner" class="hidden bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/60 rounded-2xl px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div class="flex items-center gap-2 text-xs sm:text-sm font-medium text-amber-900 dark:text-amber-200">
+          <i data-lucide="alert-triangle" class="w-4 h-4 text-amber-600 shrink-0"></i>
+          <span id="lowStockBannerText">Some items are running low.</span>
+        </div>
+        <button id="openReorderFromDashBtn" class="shrink-0 px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold transition">View Reorder List</button>
+      </div>
+
+      <!-- KPI Cards -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4">
+          <div class="flex items-center justify-between text-slate-500 text-[11px] font-semibold uppercase">
+            <span data-i18n="kpi_sales">Total Sales</span><i data-lucide="trending-up" class="w-4 h-4 text-emerald-600"></i>
+          </div>
+          <div id="kpiSales" class="text-xl sm:text-2xl font-extrabold mt-1">Rs. 0</div>
+          <p id="kpiSalesCount" class="text-xs text-slate-500 mt-0.5">0 bills</p>
+        </div>
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4">
+          <div class="flex items-center justify-between text-slate-500 text-[11px] font-semibold uppercase">
+            <span data-i18n="kpi_profit">Net Profit</span><i data-lucide="badge-dollar-sign" class="w-4 h-4 text-teal-600"></i>
+          </div>
+          <div id="kpiProfit" class="text-xl sm:text-2xl font-extrabold mt-1 text-emerald-600 dark:text-emerald-400">Rs. 0</div>
+          <p id="kpiExpenseNote" class="text-xs text-slate-500 mt-0.5">After Rs. 0 expenses</p>
+        </div>
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4">
+          <div class="flex items-center justify-between text-slate-500 text-[11px] font-semibold uppercase">
+            <span data-i18n="kpi_udhaar">Udhaar Baaqi</span><i data-lucide="clock-alert" class="w-4 h-4 text-rose-500"></i>
+          </div>
+          <div id="kpiUdhaar" class="text-xl sm:text-2xl font-extrabold mt-1 text-rose-600 dark:text-rose-400">Rs. 0</div>
+          <p id="kpiUdhaarCount" class="text-xs text-slate-500 mt-0.5">0 customers</p>
+        </div>
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4">
+          <div class="flex items-center justify-between text-slate-500 text-[11px] font-semibold uppercase">
+            <span data-i18n="kpi_lowstock">Low Stock</span><i data-lucide="package-x" class="w-4 h-4 text-amber-500"></i>
+          </div>
+          <div id="kpiLowStock" class="text-xl sm:text-2xl font-extrabold mt-1 text-amber-600 dark:text-amber-400">0</div>
+          <p class="text-xs text-slate-500 mt-0.5">Need reorder soon</p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <div class="lg:col-span-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 min-w-0">
+          <h3 class="font-bold text-base mb-1">Weekly Sales &amp; Profit</h3>
+          <p class="text-xs text-slate-500 mb-3">Aapki dukaan ki pichle 7 din ki kamai (PKR).</p>
+          <div class="relative h-64">
+            <canvas id="salesChart"></canvas>
+          </div>
+        </div>
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 min-w-0">
+          <h3 class="font-bold text-base mb-3">Recent Bills</h3>
+          <div id="recentSalesList" class="space-y-2.5 text-xs"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: BILLING / POS -->
+    <section id="tab-pos" class="tab-panel hidden">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <!-- Product Grid -->
+        <div class="lg:col-span-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 space-y-4 min-w-0">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <h3 class="font-bold text-base">Select Items (Tap to Add)</h3>
+            <input id="posSearch" type="search" placeholder="Search item name..." class="w-full sm:w-56 min-w-0 px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs" />
+          </div>
+          <div id="posCatChips" class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1"></div>
+          <div id="posProductGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5"></div>
+        </div>
+
+        <!-- Cart / Bill -->
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 flex flex-col gap-3 min-w-0">
+          <div class="flex items-center justify-between">
+            <h3 class="font-bold text-base">Current Bill</h3>
+            <button id="clearCartBtn" class="text-xs font-semibold text-rose-600 hover:underline">Clear</button>
+          </div>
+          <div id="cartItems" class="space-y-2 min-h-[120px] max-h-64 overflow-y-auto text-xs"></div>
+
+          <div class="border-t border-slate-200 dark:border-slate-800 pt-3 space-y-2.5 text-xs">
+            <div class="flex items-center justify-between">
+              <span class="text-slate-500">Discount (Rs.)</span>
+              <input id="cartDiscount" type="number" min="0" value="0" class="w-24 px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-right font-semibold" />
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="text-slate-500">Payment Mode</span>
+              <select id="cartPaymentMode" class="px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 font-semibold">
+                <option value="Cash">Cash</option>
+                <option value="EasyPaisa/JazzCash">EasyPaisa / JazzCash</option>
+                <option value="Udhaar">Udhaar (Credit)</option>
+              </select>
+            </div>
+            <div id="cartCustomerRow" class="hidden">
+              <label class="block text-slate-500 mb-1">Select Customer for Udhaar</label>
+              <select id="cartCustomerSelect" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800"></select>
+            </div>
+            <div class="flex items-center justify-between text-base font-extrabold pt-2 border-t border-dashed border-slate-300 dark:border-slate-700">
+              <span>Total</span>
+              <span id="cartTotal" class="text-emerald-600 dark:text-emerald-400">Rs. 0</span>
+            </div>
+            <button id="completeSaleBtn" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow transition">Complete Bill &amp; Receipt</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: STOCK / INVENTORY -->
+    <section id="tab-stock" class="tab-panel hidden">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5">
+          <h3 class="font-bold text-base mb-3 flex items-center gap-2">
+            <i data-lucide="package-plus" class="w-5 h-5 text-emerald-600"></i><span>Add Stock Item</span>
+          </h3>
+          <form id="addStockForm" class="space-y-3 text-xs">
+            <div>
+              <label class="block font-semibold mb-1">Product Name</label>
+              <input id="stkName" type="text" required placeholder="e.g., Sugar (1kg)" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800" />
+            </div>
+            <div>
+              <label class="block font-semibold mb-1">Category</label>
+              <input id="stkCat" type="text" required placeholder="e.g., Grocery" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800" />
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block font-semibold mb-1">Cost Price (Rs.)</label>
+                <input id="stkCost" type="number" min="1" required class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800" />
+              </div>
+              <div>
+                <label class="block font-semibold mb-1">Sale Price (Rs.)</label>
+                <input id="stkPrice" type="number" min="1" required class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800" />
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block font-semibold mb-1">Quantity</label>
+                <input id="stkQty" type="number" min="0" required class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800" />
+              </div>
+              <div>
+                <label class="block font-semibold mb-1">Low Alert At</label>
+                <input id="stkMin" type="number" min="1" value="5" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800" />
+              </div>
+            </div>
+            <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow transition">Save Item</button>
+          </form>
+        </div>
+
+        <div class="lg:col-span-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 min-w-0">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+            <h3 class="font-bold text-base">Inventory List</h3>
+            <div class="flex flex-wrap items-center gap-2">
+              <button id="openReorderBtn" class="px-3 py-1.5 rounded-xl bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300 text-xs font-bold hover:opacity-85 transition flex items-center gap-1"><i data-lucide="clipboard-list" class="w-3.5 h-3.5"></i><span>Supplier Order List</span></button>
+              <input id="stockSearch" type="search" placeholder="Search stock..." class="w-full sm:w-44 px-3 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs" />
+            </div>
+          </div>
+          <div id="stockList" class="space-y-2.5"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: UDHAAR / KHATA -->
+    <section id="tab-khata" class="tab-panel hidden">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5">
+          <h3 class="font-bold text-base mb-3 flex items-center gap-2">
+            <i data-lucide="user-plus" class="w-5 h-5 text-emerald-600"></i><span>Add Customer</span>
+          </h3>
+          <form id="addCustomerForm" class="space-y-3 text-xs">
+            <div>
+              <label class="block font-semibold mb-1">Customer Name</label>
+              <input id="custName" type="text" required placeholder="e.g., Bilal Ahmed" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800" />
+            </div>
+            <div>
+              <label class="block font-semibold mb-1">Phone / WhatsApp</label>
+              <input id="custPhone" type="tel" required placeholder="e.g., 03001234567" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800" />
+            </div>
+            <div>
+              <label class="block font-semibold mb-1">Opening Udhaar (Rs.)</label>
+              <input id="custBalance" type="number" min="0" value="0" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800" />
+            </div>
+            <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow transition">Save Customer</button>
+          </form>
+        </div>
+
+        <div class="lg:col-span-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 min-w-0">
+          <h3 class="font-bold text-base mb-3">Customer Udhaar Khata</h3>
+          <div id="khataList" class="space-y-2.5"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: EXPENSES -->
+    <section id="tab-expenses" class="tab-panel hidden">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5">
+          <h3 class="font-bold text-base mb-3 flex items-center gap-2">
+            <i data-lucide="minus-circle" class="w-5 h-5 text-rose-500"></i><span>Log Shop Expense</span>
+          </h3>
+          <form id="addExpenseForm" class="space-y-3 text-xs">
+            <div>
+              <label class="block font-semibold mb-1">Expense Title</label>
+              <input id="expTitle" type="text" required placeholder="e.g., Electricity Bill / Chai" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800" />
+            </div>
+            <div>
+              <label class="block font-semibold mb-1">Category</label>
+              <select id="expCat" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800">
+                <option>Utility / Bill</option>
+                <option>Rent</option>
+                <option>Staff / Chai</option>
+                <option>Delivery / Transport</option>
+                <option>Other</option>
+              </select>
+            </div>
+            <div>
+              <label class="block font-semibold mb-1">Amount (Rs.)</label>
+              <input id="expAmount" type="number" min="1" required class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800" />
+            </div>
+            <button type="submit" class="w-full py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm shadow transition">Add Expense</button>
+          </form>
+        </div>
+
+        <div class="lg:col-span-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 min-w-0">
+          <h3 class="font-bold text-base mb-3">Shop Expenses History</h3>
+          <div id="expenseList" class="space-y-2.5"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Floating Business Assistant -->
+  <button id="chatFab" title="ShopPulse Assistant" class="fixed bottom-5 right-5 z-40 w-14 h-14 rounded-full store-grad text-white shadow-xl hover:scale-105 active:scale-95 transition flex items-center justify-center">
+    <i data-lucide="message-circle" class="w-6 h-6"></i>
+  </button>
+
+  <div id="chatPanel" class="hidden fixed right-4 left-4 sm:left-auto sm:right-5 sm:w-96 z-40 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl flex flex-col overflow-hidden" style="bottom: 84px; max-height: 70vh;">
+    <div class="store-grad text-white px-4 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-2">
+        <i data-lucide="bot" class="w-5 h-5"></i>
+        <div>
+          <p class="font-bold text-sm">ShopPulse Assistant</p>
+          <p class="text-[10px] text-emerald-100">Instant Profit, Udhaar &amp; Stock Check</p>
+        </div>
+      </div>
+      <button id="closeChatBtn" class="p-1 rounded-lg hover:bg-white/20"><i data-lucide="x" class="w-4 h-4"></i></button>
+    </div>
+    <div id="chatMessages" class="flex-1 overflow-y-auto p-3 space-y-2 text-xs bg-slate-50 dark:bg-slate-950/60" style="min-height: 200px;"></div>
+    <div class="px-3 pt-2 pb-1 flex gap-1.5 overflow-x-auto no-scrollbar border-t border-slate-100 dark:border-slate-800">
+      <button class="bot-chip shrink-0 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 dark:bg-slate-800 dark:text-emerald-300 text-[11px] font-medium">Aaj ka profit?</button>
+      <button class="bot-chip shrink-0 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 dark:bg-slate-800 dark:text-emerald-300 text-[11px] font-medium">Udhaar kiska baaqi?</button>
+      <button class="bot-chip shrink-0 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 dark:bg-slate-800 dark:text-emerald-300 text-[11px] font-medium">Low stock items?</button>
+      <button class="bot-chip shrink-0 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 dark:bg-slate-800 dark:text-emerald-300 text-[11px] font-medium">Total kharcha?</button>
+    </div>
+    <form id="chatForm" class="p-2.5 flex gap-2 bg-white dark:bg-slate-900">
+      <input id="chatInput" type="text" placeholder="Hisaab poochein..." class="flex-1 min-w-0 px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs" />
+      <button type="submit" class="px-3.5 py-2 rounded-xl bg-emerald-600 text-white"><i data-lucide="send" class="w-4 h-4"></i></button>
+    </form>
+  </div>
+
+  <!-- Receipt Modal -->
+  <div id="receiptModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl w-full max-w-sm p-5 space-y-4 shadow-2xl border border-slate-200 dark:border-slate-800">
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-base">Digital Receipt</h3>
+        <button data-close="receiptModal" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <div id="receiptBody" class="bg-slate-50 dark:bg-slate-800/60 rounded-xl p-4 text-xs font-mono whitespace-pre-line leading-relaxed border border-dashed border-slate-300 dark:border-slate-600"></div>
+      <div class="flex gap-2">
+        <button id="copyReceiptBtn" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Copy for WhatsApp</button>
+        <button id="printReceiptBtn" class="px-4 py-2.5 rounded-xl bg-slate-900 dark:bg-slate-700 text-white text-xs font-bold flex items-center gap-1"><i data-lucide="printer" class="w-3.5 h-3.5"></i><span>Print</span></button>
+        <button data-close="receiptModal" class="px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-semibold">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Shop Settings Modal -->
+  <div id="shopSettingsModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl w-full max-w-md p-5 space-y-4 shadow-2xl border border-slate-200 dark:border-slate-800">
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-base">Shop Settings &amp; Branding</h3>
+        <button data-close="shopSettingsModal" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <div class="space-y-3 text-xs">
+        <div>
+          <label class="block font-semibold mb-1">Shop Name</label>
+          <input id="setShopName" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800" />
+        </div>
+        <div>
+          <label class="block font-semibold mb-1">Tagline / Subtitle</label>
+          <input id="setShopSub" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800" />
+        </div>
+        <div>
+          <label class="block font-semibold mb-1">Phone Number</label>
+          <input id="setShopPhone" type="tel" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800" />
+        </div>
+      </div>
+      <div class="flex justify-between gap-2 pt-2">
+        <button id="resetShopDemoBtn" class="px-3 py-2 rounded-xl border border-rose-300 text-rose-600 text-xs font-semibold">Reset Demo</button>
+        <button id="saveShopSettingsBtn" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">Save Shop Info</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Khata Amount Modal -->
+  <div id="khataModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl w-full max-w-sm p-5 space-y-4 shadow-2xl border border-slate-200 dark:border-slate-800">
+      <div class="flex items-center justify-between">
+        <h3 id="khataModalTitle" class="font-bold text-base">Update Khata</h3>
+        <button data-close="khataModal" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <div class="space-y-3 text-xs">
+        <p id="khataModalCustomer" class="font-semibold text-slate-600 dark:text-slate-300"></p>
+        <input id="khataModalAmount" type="number" min="1" placeholder="Enter amount (Rs.)" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-bold" />
+      </div>
+      <div class="flex justify-end gap-2">
+        <button data-close="khataModal" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-semibold">Cancel</button>
+        <button id="khataModalSaveBtn" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">Save Entry</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Supplier Reorder Modal -->
+  <div id="reorderModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl w-full max-w-md p-5 space-y-4 shadow-2xl border border-slate-200 dark:border-slate-800">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="font-bold text-base">Supplier Order List (Low Stock)</h3>
+          <p class="text-[11px] text-slate-500">Automatically calculated reorder quantities &amp; estimated cost.</p>
+        </div>
+        <button data-close="reorderModal" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <div id="reorderBody" class="bg-slate-50 dark:bg-slate-800/60 rounded-xl p-4 text-xs font-mono whitespace-pre-line leading-relaxed max-h-72 overflow-y-auto border border-dashed border-slate-300 dark:border-slate-600"></div>
+      <div class="flex gap-2">
+        <button id="copyReorderBtn" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Copy Supplier Order</button>
+        <button data-close="reorderModal" class="px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-semibold">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="hidden fixed top-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-semibold shadow-lg"></div>
+
+  <script>
+    const STORAGE_KEY = 'shoppulse_v1_state';
+    const DEFAULT_STATE = {
+      shop: { name: 'Al-Madina General Store', sub: 'Smart Shop & Khata Manager', phone: '0300-1234567' },
+      theme: 'light',
+      lang: 'en',
+      products: [
+        { id: 'p1', name: 'Basmati Rice (1kg)', cat: 'Grocery', cost: 280, price: 330, qty: 24, min: 6 },
+        { id: 'p2', name: 'Cooking Oil (1L)', cat: 'Grocery', cost: 490, price: 540, qty: 4, min: 8 },
+        { id: 'p3', name: 'Sugar (1kg)', cat: 'Grocery', cost: 135, price: 155, qty: 30, min: 10 },
+        { id: 'p4', name: 'Tea Pack (450g)', cat: 'Beverages', cost: 680, price: 760, qty: 3, min: 5 },
+        { id: 'p5', name: 'Milk Pack (1L)', cat: 'Dairy', cost: 245, price: 280, qty: 18, min: 6 },
+        { id: 'p6', name: 'Flour Bag (10kg)', cat: 'Grocery', cost: 1180, price: 1320, qty: 9, min: 4 }
+      ],
+      customers: [
+        { id: 'c1', name: 'Bilal Ahmed', phone: '03001112233', balance: 2450 },
+        { id: 'c2', name: 'Usman Tariq', phone: '03214445566', balance: 1200 },
+        { id: 'c3', name: 'Kashif Raza', phone: '03337778899', balance: 0 }
+      ],
+      sales: [
+        { id: 's1', date: 'Today', items: 'Basmati Rice x2, Sugar x2', total: 970, profit: 140, mode: 'Cash' },
+        { id: 's2', date: 'Today', items: 'Flour Bag x1, Oil x1', total: 1860, profit: 190, mode: 'EasyPaisa/JazzCash' },
+        { id: 's3', date: 'Yesterday', items: 'Tea Pack x2, Milk x3', total: 2360, profit: 265, mode: 'Cash' }
+      ],
+      expenses: [
+        { id: 'e1', title: 'Shop Chai & Water', cat: 'Staff / Chai', amount: 180, date: 'Today' },
+        { id: 'e2', title: 'Delivery Rickshaw', cat: 'Delivery / Transport', amount: 350, date: 'Today' }
+      ],
+      weeklyLabels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Today'],
+      weeklySales: [3200, 4100, 2900, 5200, 4800, 6100, 2830],
+      weeklyProfit: [420, 580, 390, 740, 660, 890, 330],
+      chatHistory: [
+        { role: 'bot', text: 'Assalam-o-Alaikum! Main ShopPulse Assistant hoon. Aap mujhse aaj ka profit, udhaar, low stock ya kharcha pooch sakte hain!' }
+      ]
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return JSON.parse(JSON.stringify(DEFAULT_STATE));
+        return { ...JSON.parse(JSON.stringify(DEFAULT_STATE)), ...JSON.parse(raw) };
+      } catch (e) { return JSON.parse(JSON.stringify(DEFAULT_STATE)); }
+    }
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+    }
+
+    let state = loadState();
+    let activeTab = 'dashboard';
+    let cart = [];
+    let chartInst = null;
+    let khataEdit = null;
+    let posCategory = 'All';
+    const I18N = {
+      en: { nav_dashboard: 'Dashboard', nav_pos: 'Billing / POS', nav_stock: 'Stock', nav_khata: 'Udhaar / Khata', nav_expenses: 'Expenses', kpi_sales: 'Total Sales', kpi_profit: 'Net Profit', kpi_udhaar: 'Udhaar Baaqi', kpi_lowstock: 'Low Stock' },
+      ur: { nav_dashboard: 'ڈیش بورڈ', nav_pos: 'بلنگ / POS', nav_stock: 'اسٹاک', nav_khata: 'ادھار / کھاتہ', nav_expenses: 'اخراجات', kpi_sales: 'کل فروخت', kpi_profit: 'خالص منافع', kpi_udhaar: 'باقی ادھار', kpi_lowstock: 'کم اسٹاک' }
+    };
+
+    function applyLanguage() {
+      const dict = I18N[state.lang || 'en'];
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const k = el.getAttribute('data-i18n');
+        if (dict[k]) el.textContent = dict[k];
+      });
+      $('langToggleBtn').textContent = state.lang === 'ur' ? 'EN' : 'اردو';
+    }
+
+    function openReorderList() {
+      const low = state.products.filter(p => p.qty <= p.min);
+      if (!low.length) {
+        $('reorderBody').textContent = 'All items are well stocked! No reorder needed right now.';
+      } else {
+        let est = 0;
+        const lines = low.map(p => {
+          const orderQty = Math.max(5, p.min * 2 - p.qty);
+          const cost = orderQty * p.cost;
+          est += cost;
+          return `• ${p.name}: Order ${orderQty} pcs (left: ${p.qty}) — Est. ${fmt(cost)}`;
+        });
+        $('reorderBody').textContent = [
+          `Assalam-o-Alaikum,`,
+          `Please send the following stock for ${state.shop.name}:`,
+          `------------------------`,
+          ...lines,
+          `------------------------`,
+          `Estimated Total: ${fmt(est)}`,
+          `Contact: ${state.shop.phone}`
+        ].join('\n');
+      }
+      $('reorderModal').classList.remove('hidden');
+    }
+    const $ = id => document.getElementById(id);
+    const fmt = n => 'Rs. ' + Number(n || 0).toLocaleString();
+    const esc = s => String(s).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+
+    function toast(msg) {
+      const t = $('toast');
+      t.textContent = msg;
+      t.classList.remove('hidden');
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => t.classList.add('hidden'), 2400);
+    }
+
+    function applyHeader() {
+      document.documentElement.classList.toggle('dark', state.theme === 'dark');
+      $('headerShopName').textContent = state.shop.name;
+      $('headerShopSub').textContent = state.shop.sub;
+      $('dashShopGreeting').textContent = state.shop.name;
+      applyLanguage();
+    }
+
+    function getTotals() {
+      const totalSales = state.sales.reduce((a, b) => a + b.total, 0);
+      const grossProfit = state.sales.reduce((a, b) => a + b.profit, 0);
+      const totalExp = state.expenses.reduce((a, b) => a + b.amount, 0);
+      const netProfit = grossProfit - totalExp;
+      const totalUdhaar = state.customers.reduce((a, b) => a + b.balance, 0);
+      const udhaarCount = state.customers.filter(c => c.balance > 0).length;
+      const lowStock = state.products.filter(p => p.qty <= p.min);
+      return { totalSales, grossProfit, totalExp, netProfit, totalUdhaar, udhaarCount, lowStock };
+    }
+
+    function renderDashboard() {
+      const t = getTotals();
+      $('kpiSales').textContent = fmt(t.totalSales);
+      $('kpiSalesCount').textContent = `${state.sales.length} bills recorded`;
+      $('kpiProfit').textContent = fmt(t.netProfit);
+      $('kpiExpenseNote').textContent = `After ${fmt(t.totalExp)} expenses`;
+      $('kpiUdhaar').textContent = fmt(t.totalUdhaar);
+      $('kpiUdhaarCount').textContent = `${t.udhaarCount} customer(s)`;
+      $('kpiLowStock').textContent = t.lowStock.length;
+      const banner = $('lowStockBanner');
+      if (t.lowStock.length) {
+        banner.classList.remove('hidden');
+        $('lowStockBannerText').textContent = `${t.lowStock.length} item(s) low on stock: ${t.lowStock.map(p => p.name).join(', ')}`;
+      } else {
+        banner.classList.add('hidden');
+      }
+
+      $('recentSalesList').innerHTML = state.sales.slice(0, 5).map(s => `
+        <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <p class="font-semibold truncate">${esc(s.items)}</p>
+            <p class="text-[11px] text-slate-500">${s.date} • ${esc(s.mode)}</p>
+          </div>
+          <span class="font-extrabold text-emerald-600 dark:text-emerald-400 shrink-0">${fmt(s.total)}</span>
+        </div>
+      `).join('') || '<p class="text-slate-400 text-center py-6">No bills yet.</p>';
+
+      const ctx = $('salesChart');
+      if (chartInst) chartInst.destroy();
+      chartInst = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: state.weeklyLabels,
+          datasets: [
+            { label: 'Sales', data: state.weeklySales, backgroundColor: '#10b981', borderRadius: 6 },
+            { label: 'Profit', data: state.weeklyProfit, backgroundColor: '#0f172a', borderRadius: 6 }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: 'bottom' } },
+          scales: { y: { beginAtZero: true } }
+        }
+      });
+    }
+
+    function renderPOS() {
+      const q = ($('posSearch').value || '').toLowerCase();
+      const cats = ['All', ...new Set(state.products.map(p => p.cat))];
+      if (!cats.includes(posCategory)) posCategory = 'All';
+      $('posCatChips').innerHTML = cats.map(c => `<button data-pos-cat="${esc(c)}" class="shrink-0 px-3 py-1 rounded-full text-[11px] font-semibold transition ${posCategory === c ? 'bg-emerald-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'}">${esc(c)}</button>`).join('');
+      const list = state.products.filter(p => (posCategory === 'All' || p.cat === posCategory) && (p.name.toLowerCase().includes(q) || p.cat.toLowerCase().includes(q)));
+      $('posProductGrid').innerHTML = list.map(p => `
+        <button data-add-cart="${p.id}" ${p.qty <= 0 ? 'disabled' : ''} class="text-left p-3 rounded-2xl border ${p.qty <= 0 ? 'opacity-50 border-slate-200' : 'border-slate-200 dark:border-slate-700 hover:border-emerald-500 hover:shadow-sm'} bg-slate-50/70 dark:bg-slate-800/50 transition">
+          <p class="font-bold text-xs sm:text-sm truncate">${esc(p.name)}</p>
+          <p class="text-[11px] text-slate-500">${esc(p.cat)}</p>
+          <div class="flex items-center justify-between mt-2">
+            <span class="font-extrabold text-emerald-600 dark:text-emerald-400 text-xs">${fmt(p.price)}</span>
+            <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded ${p.qty <= p.min ? 'bg-amber-100 text-amber-800' : 'bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200'}">Qty: ${p.qty}</span>
+          </div>
+        </button>
+      `).join('');
+
+      $('cartCustomerSelect').innerHTML = state.customers.map(c => `<option value="${c.id}">${esc(c.name)} (${fmt(c.balance)})</option>`).join('');
+      renderCart();
+    }
+
+    function renderCart() {
+      const box = $('cartItems');
+      if (!cart.length) {
+        box.innerHTML = '<div class="text-center py-8 text-slate-400">Tap products on the left to build a bill.</div>';
+        $('cartTotal').textContent = 'Rs. 0';
+        return;
+      }
+      box.innerHTML = cart.map(item => `
+        <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <p class="font-semibold truncate">${esc(item.name)}</p>
+            <p class="text-[10px] text-slate-500">${fmt(item.price)} each</p>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button data-cart-dec="${item.id}" class="w-6 h-6 rounded-lg bg-slate-200 dark:bg-slate-700 font-bold">-</button>
+            <span class="w-5 text-center font-bold">${item.qty}</span>
+            <button data-cart-inc="${item.id}" class="w-6 h-6 rounded-lg bg-emerald-600 text-white font-bold">+</button>
+          </div>
+        </div>
+      `).join('');
+      const sub = cart.reduce((a, b) => a + b.price * b.qty, 0);
+      const disc = Math.max(0, Number($('cartDiscount').value) || 0);
+      $('cartTotal').textContent = fmt(Math.max(0, sub - disc));
+    }
+
+    function renderStock() {
+      const q = ($('stockSearch').value || '').toLowerCase();
+      const list = state.products.filter(p => p.name.toLowerCase().includes(q) || p.cat.toLowerCase().includes(q));
+      $('stockList').innerHTML = list.map(p => `
+        <div class="p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="font-bold text-sm">${esc(p.name)}</span>
+              ${p.qty <= p.min ? '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-700">Low Stock</span>' : ''}
+            </div>
+            <p class="text-[11px] text-slate-500 mt-0.5">${esc(p.cat)} • Cost: ${fmt(p.cost)} • Sale: ${fmt(p.price)} • Profit/unit: ${fmt(p.price - p.cost)} (${p.cost > 0 ? Math.round(((p.price - p.cost) / p.cost) * 100) : 0}% margin)</p>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <span class="text-xs font-extrabold px-2.5 py-1 rounded-full bg-slate-200 dark:bg-slate-700">Qty: ${p.qty}</span>
+            <button data-stock-plus="${p.id}" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-xs font-bold">+5</button>
+            <button data-stock-del="${p.id}" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+          </div>
+        </div>
+      `).join('');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function renderKhata() {
+      $('khataList').innerHTML = state.customers.map(c => `
+        <div class="p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <p class="font-bold text-sm">${esc(c.name)}</p>
+            <p class="text-[11px] text-slate-500">${esc(c.phone)}</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-xs font-extrabold px-3 py-1 rounded-full ${c.balance > 0 ? 'bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300' : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300'}">${c.balance > 0 ? 'Udhaar: ' + fmt(c.balance) : 'Clear ✓'}</span>
+            <button data-khata-add="${c.id}" class="px-2.5 py-1.5 rounded-lg bg-rose-600 text-white text-[11px] font-bold">+ Diya</button>
+            <button data-khata-pay="${c.id}" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white text-[11px] font-bold">- Mila</button>
+            ${c.balance > 0 ? `<button data-khata-remind="${c.id}" class="px-2.5 py-1.5 rounded-lg bg-sky-600 text-white text-[11px] font-bold">Remind</button>` : ''}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderExpenses() {
+      $('expenseList').innerHTML = state.expenses.map(e => `
+        <div class="p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40 flex items-center justify-between gap-2">
+          <div>
+            <p class="font-semibold text-sm">${esc(e.title)}</p>
+            <p class="text-[11px] text-slate-500">${esc(e.cat)} • ${e.date}</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="font-extrabold text-rose-600 text-sm">${fmt(e.amount)}</span>
+            <button data-exp-del="${e.id}" class="p-1.5 text-slate-400 hover:text-rose-600"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+          </div>
+        </div>
+      `).join('');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function renderChat() {
+      const box = $('chatMessages');
+      box.innerHTML = state.chatHistory.map(m => `
+        <div class="flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}">
+          <div class="max-w-[85%] px-3 py-2 rounded-2xl leading-relaxed ${m.role === 'user' ? 'bg-emerald-600 text-white' : 'bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700'}">${esc(m.text)}</div>
+        </div>
+      `).join('');
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function botReply(msg) {
+      const q = msg.toLowerCase();
+      const t = getTotals();
+      if (q.includes('profit') || q.includes('munafa') || q.includes('kamai')) {
+        return `Total Sales: ${fmt(t.totalSales)}, Expenses: ${fmt(t.totalExp)}, aur Net Profit: ${fmt(t.netProfit)}!`;
+      }
+      if (q.includes('udhaar') || q.includes('khata') || q.includes('baaqi')) {
+        const due = state.customers.filter(c => c.balance > 0);
+        if (!due.length) return 'Mubarak! Kisi customer par udhaar baaqi nahi hai.';
+        return `Kul udhaar ${fmt(t.totalUdhaar)} hai: ${due.map(c => `${c.name} (${fmt(c.balance)})`).join(', ')}.`;
+      }
+      if (q.includes('low') || q.includes('stock') || q.includes('maal')) {
+        if (!t.lowStock.length) return 'Saara stock sufficient hai — koi item low nahi!';
+        return `Yeh items kam hain (jaldi mangwayein): ${t.lowStock.map(p => `${p.name} (${p.qty} left)`).join(', ')}.`;
+      }
+      if (q.includes('kharcha') || q.includes('expense')) {
+        return `Kul dukaan kharcha ${fmt(t.totalExp)} hai (${state.expenses.length} entries).`;
+      }
+      return `Abhi Total Sales ${fmt(t.totalSales)}, Net Profit ${fmt(t.netProfit)}, aur Udhaar ${fmt(t.totalUdhaar)} hai. Koi specific sawal poochein!`;
+    }
+
+    function switchTab(tab) {
+      activeTab = tab;
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      $('tab-' + tab).classList.remove('hidden');
+      document.querySelectorAll('.nav-btn').forEach(b => {
+        const on = b.dataset.tab === tab;
+        b.className = `nav-btn shrink-0 flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition ${on ? 'bg-emerald-600 text-white shadow-sm' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'}`;
+      });
+      if (tab === 'dashboard') renderDashboard();
+      if (tab === 'pos') renderPOS();
+      if (tab === 'stock') renderStock();
+      if (tab === 'khata') renderKhata();
+      if (tab === 'expenses') renderExpenses();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function renderAll() {
+      applyHeader();
+      renderDashboard();
+      renderPOS();
+      renderStock();
+      renderKhata();
+      renderExpenses();
+      renderChat();
+      saveState();
+    }
+
+    // Bindings
+    document.querySelectorAll('.nav-btn').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+    document.querySelectorAll('[data-quick-tab]').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.quickTab)));
+    $('themeBtn').addEventListener('click', () => { state.theme = state.theme === 'dark' ? 'light' : 'dark'; renderAll(); });
+    $('langToggleBtn').addEventListener('click', () => { state.lang = state.lang === 'ur' ? 'en' : 'ur'; applyLanguage(); saveState(); toast(state.lang === 'ur' ? 'Urdu labels enabled' : 'English labels enabled'); });
+    $('openReorderBtn').addEventListener('click', openReorderList);
+    $('openReorderFromDashBtn').addEventListener('click', openReorderList);
+    $('printReceiptBtn').addEventListener('click', () => window.print());
+    $('copyReorderBtn').addEventListener('click', () => {
+      const txt = $('reorderBody').textContent;
+      if (navigator.clipboard) navigator.clipboard.writeText(txt).then(() => toast('Supplier order copied!')).catch(() => {});
+      else { const ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); toast('Supplier order copied!'); } catch (e) {} ta.remove(); }
+    });
+    $('posCatChips').addEventListener('click', e => {
+      const b = e.target.closest('[data-pos-cat]');
+      if (!b) return;
+      posCategory = b.dataset.posCat;
+      renderPOS();
+    });
+    $('posSearch').addEventListener('input', renderPOS);
+    $('stockSearch').addEventListener('input', renderStock);
+    $('cartDiscount').addEventListener('input', renderCart);
+    $('cartPaymentMode').addEventListener('change', () => {
+      $('cartCustomerRow').classList.toggle('hidden', $('cartPaymentMode').value !== 'Udhaar');
+    });
+
+    $('posProductGrid').addEventListener('click', e => {
+      const btn = e.target.closest('[data-add-cart]');
+      if (!btn) return;
+      const p = state.products.find(x => x.id === btn.dataset.addCart);
+      if (!p || p.qty <= 0) return;
+      const existing = cart.find(c => c.id === p.id);
+      if (existing) {
+        if (existing.qty < p.qty) existing.qty++;
+        else toast('Max stock reached!');
+      } else {
+        cart.push({ id: p.id, name: p.name, price: p.price, cost: p.cost, qty: 1 });
+      }
+      renderCart();
+    });
+
+    $('cartItems').addEventListener('click', e => {
+      const inc = e.target.closest('[data-cart-inc]');
+      const dec = e.target.closest('[data-cart-dec]');
+      if (inc) {
+        const it = cart.find(x => x.id === inc.dataset.cartInc);
+        const p = state.products.find(x => x.id === inc.dataset.cartInc);
+        if (it && p && it.qty < p.qty) it.qty++;
+      } else if (dec) {
+        const idx = cart.findIndex(x => x.id === dec.dataset.cartDec);
+        if (idx > -1) {
+          cart[idx].qty--;
+          if (cart[idx].qty <= 0) cart.splice(idx, 1);
+        }
+      }
+      renderCart();
+    });
+
+    $('clearCartBtn').addEventListener('click', () => { cart = []; renderCart(); });
+
+    $('completeSaleBtn').addEventListener('click', () => {
+      if (!cart.length) { toast('Add items to bill first!'); return; }
+      const sub = cart.reduce((a, b) => a + b.price * b.qty, 0);
+      const disc = Math.max(0, Number($('cartDiscount').value) || 0);
+      const total = Math.max(0, sub - disc);
+      const cost = cart.reduce((a, b) => a + b.cost * b.qty, 0);
+      const profit = Math.max(0, total - cost);
+      const mode = $('cartPaymentMode').value;
+
+      cart.forEach(item => {
+        const p = state.products.find(x => x.id === item.id);
+        if (p) p.qty = Math.max(0, p.qty - item.qty);
+      });
+
+      let custName = '';
+      if (mode === 'Udhaar') {
+        const cust = state.customers.find(c => c.id === $('cartCustomerSelect').value);
+        if (cust) { cust.balance += total; custName = cust.name; }
+      }
+
+      const summary = cart.map(i => `${i.name} x${i.qty}`).join(', ');
+      state.sales.unshift({ id: 's' + Date.now(), date: 'Today', items: summary, total, profit, mode: mode === 'Udhaar' && custName ? `Udhaar (${custName})` : mode });
+      state.weeklySales[state.weeklySales.length - 1] += total;
+      state.weeklyProfit[state.weeklyProfit.length - 1] += profit;
+
+      const receiptText = [
+        `${state.shop.name}`,
+        `Ph: ${state.shop.phone}`,
+        `Date: ${new Date().toLocaleDateString()}`,
+        `------------------------`,
+        ...cart.map(i => `${i.name} x${i.qty} = ${fmt(i.price * i.qty)}`),
+        `------------------------`,
+        disc ? `Discount: -${fmt(disc)}` : '',
+        `TOTAL: ${fmt(total)}`,
+        `Payment: ${mode}${custName ? ' (' + custName + ')' : ''}`,
+        `Shukriya! Dobara zaroor tashreef layein.`
+      ].filter(Boolean).join('\n');
+
+      $('receiptBody').textContent = receiptText;
+      $('receiptModal').classList.remove('hidden');
+      cart = [];
+      $('cartDiscount').value = 0;
+      renderAll();
+      toast('Bill saved & stock updated!');
+    });
+
+    $('copyReceiptBtn').addEventListener('click', () => {
+      const txt = $('receiptBody').textContent;
+      if (navigator.clipboard) navigator.clipboard.writeText(txt).then(() => toast('Receipt copied for WhatsApp!')).catch(() => {});
+      else {
+        const ta = document.createElement('textarea');
+        ta.value = txt; document.body.appendChild(ta); ta.select();
+        try { document.execCommand('copy'); toast('Receipt copied!'); } catch (e) {}
+        ta.remove();
+      }
+    });
+
+    $('addStockForm').addEventListener('submit', e => {
+      e.preventDefault();
+      state.products.push({
+        id: 'p' + Date.now(),
+        name: $('stkName').value.trim(),
+        cat: $('stkCat').value.trim(),
+        cost: Number($('stkCost').value),
+        price: Number($('stkPrice').value),
+        qty: Number($('stkQty').value),
+        min: Number($('stkMin').value) || 5
+      });
+      e.target.reset(); $('stkMin').value = 5;
+      renderAll(); toast('Stock item added!');
+    });
+
+    $('stockList').addEventListener('click', e => {
+      const plus = e.target.closest('[data-stock-plus]');
+      const del = e.target.closest('[data-stock-del]');
+      if (plus) {
+        const p = state.products.find(x => x.id === plus.dataset.stockPlus);
+        if (p) p.qty += 5;
+        renderAll(); toast('Added +5 qty!');
+      } else if (del) {
+        state.products = state.products.filter(x => x.id !== del.dataset.stockDel);
+        renderAll(); toast('Item removed.');
+      }
+    });
+
+    $('addCustomerForm').addEventListener('submit', e => {
+      e.preventDefault();
+      state.customers.push({
+        id: 'c' + Date.now(),
+        name: $('custName').value.trim(),
+        phone: $('custPhone').value.trim(),
+        balance: Math.max(0, Number($('custBalance').value) || 0)
+      });
+      e.target.reset(); $('custBalance').value = 0;
+      renderAll(); toast('Customer added!');
+    });
+
+    $('khataList').addEventListener('click', e => {
+      const add = e.target.closest('[data-khata-add]');
+      const pay = e.target.closest('[data-khata-pay]');
+      const rem = e.target.closest('[data-khata-remind]');
+      if (add || pay) {
+        const id = add ? add.dataset.khataAdd : pay.dataset.khataPay;
+        const c = state.customers.find(x => x.id === id);
+        if (!c) return;
+        khataEdit = { id, type: add ? 'add' : 'pay' };
+        $('khataModalTitle').textContent = add ? 'Udhaar Diya (+)' : 'Wapas Mila (-)';
+        $('khataModalCustomer').textContent = `${c.name} • Current Balance: ${fmt(c.balance)}`;
+        $('khataModalAmount').value = '';
+        $('khataModal').classList.remove('hidden');
+      } else if (rem) {
+        const c = state.customers.find(x => x.id === rem.dataset.khataRemind);
+        if (!c) return;
+        const msg = `Assalam-o-Alaikum ${c.name}, ${state.shop.name} se yaad-dihani: aapka ${fmt(c.balance)} udhaar baaqi hai. Shukriya!`;
+        if (navigator.clipboard) navigator.clipboard.writeText(msg).then(() => toast('WhatsApp reminder copied!')).catch(() => {});
+        else toast(msg);
+      }
+    });
+
+    $('khataModalSaveBtn').addEventListener('click', () => {
+      const amt = Number($('khataModalAmount').value);
+      if (!amt || amt <= 0 || !khataEdit) return;
+      const c = state.customers.find(x => x.id === khataEdit.id);
+      if (c) c.balance = khataEdit.type === 'add' ? c.balance + amt : Math.max(0, c.balance - amt);
+      $('khataModal').classList.add('hidden');
+      renderAll(); toast('Khata updated!');
+    });
+
+    $('addExpenseForm').addEventListener('submit', e => {
+      e.preventDefault();
+      state.expenses.unshift({
+        id: 'e' + Date.now(),
+        title: $('expTitle').value.trim(),
+        cat: $('expCat').value,
+        amount: Number($('expAmount').value),
+        date: 'Today'
+      });
+      e.target.reset();
+      renderAll(); toast('Expense logged!');
+    });
+
+    $('expenseList').addEventListener('click', e => {
+      const del = e.target.closest('[data-exp-del]');
+      if (del) {
+        state.expenses = state.expenses.filter(x => x.id !== del.dataset.expDel);
+        renderAll(); toast('Expense deleted.');
+      }
+    });
+
+    $('exportReportBtn').addEventListener('click', () => {
+      const t = getTotals();
+      const lines = [
+        `${state.shop.name} — Daily Business Report`,
+        `Date: ${new Date().toLocaleDateString()}`,
+        `Total Sales: ${fmt(t.totalSales)}`,
+        `Gross Profit: ${fmt(t.grossProfit)}`,
+        `Total Expenses: ${fmt(t.totalExp)}`,
+        `Net Profit: ${fmt(t.netProfit)}`,
+        `Total Udhaar Receivable: ${fmt(t.totalUdhaar)}`,
+        `Low Stock Items: ${t.lowStock.map(p => p.name).join(', ') || 'None'}`
+      ];
+      const blob = new Blob([lines.join('\n')], { type: 'text/plain' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = 'ShopPulse_Report.txt'; a.click();
+      URL.revokeObjectURL(url);
+      toast('Report exported!');
+    });
+
+    // Chat
+    $('chatFab').addEventListener('click', () => $('chatPanel').classList.toggle('hidden'));
+    $('closeChatBtn').addEventListener('click', () => $('chatPanel').classList.add('hidden'));
+    $('chatForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const v = $('chatInput').value.trim();
+      if (!v) return;
+      $('chatInput').value = '';
+      state.chatHistory.push({ role: 'user', text: v });
+      state.chatHistory.push({ role: 'bot', text: botReply(v) });
+      renderChat(); saveState();
+    });
+    document.querySelectorAll('.bot-chip').forEach(b => b.addEventListener('click', () => {
+      state.chatHistory.push({ role: 'user', text: b.textContent });
+      state.chatHistory.push({ role: 'bot', text: botReply(b.textContent) });
+      renderChat(); saveState();
+    }));
+
+    // Shop Settings
+    $('openShopSettingsBtn').addEventListener('click', () => {
+      $('setShopName').value = state.shop.name;
+      $('setShopSub').value = state.shop.sub;
+      $('setShopPhone').value = state.shop.phone;
+      $('shopSettingsModal').classList.remove('hidden');
+    });
+    $('saveShopSettingsBtn').addEventListener('click', () => {
+      state.shop.name = $('setShopName').value.trim() || 'ShopPulse';
+      state.shop.sub = $('setShopSub').value.trim() || 'Smart Shop & Khata Manager';
+      state.shop.phone = $('setShopPhone').value.trim();
+      $('shopSettingsModal').classList.add('hidden');
+      renderAll(); toast('Shop info saved!');
+    });
+    $('resetShopDemoBtn').addEventListener('click', () => {
+      state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+      cart = [];
+      $('shopSettingsModal').classList.add('hidden');
+      renderAll(); toast('Demo data restored!');
+    });
+
+    document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => $(b.dataset.close).classList.add('hidden')));
+
+    renderAll();
+    switchTab('dashboard');
+  </script>
+</body>
+</html>
