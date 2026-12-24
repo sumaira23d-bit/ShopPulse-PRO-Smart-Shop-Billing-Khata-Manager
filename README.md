@@ -2,7 +2,8 @@
 ​ShopPulse PRO is a modern, mobile-friendly Point of Sale (POS), Inventory, and Customer Credit (Udhaar / Khata) web application designed for retail stores, general stores, pharmacies, and local businesses.
 ​Live Demo
 ​Open directly in any mobile or desktop browser (no installation needed):
-https://sumaira23d-bit.github.io/shoppulse-pro-/
+https://sumaira23d-bit.github.io/ShopPulse-PRO-Smart-Shop-Billing-Khata-Manager/
+
 ​Key Features
 ​Live Business Dashboard — Tracks Total Sales, Net Profit (after expenses), Total Udhaar Receivable, Low-Stock Alerts, and a 7-day Sales vs Profit chart.
 ​Fast Billing / POS — Tap products to add to cart, filter by category, apply discounts, select payment mode (Cash, EasyPaisa/JazzCash, or Udhaar), Print Receipts, or Copy for WhatsApp.
